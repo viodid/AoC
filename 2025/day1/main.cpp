@@ -25,19 +25,28 @@ int main(void) {
     }
 
     int lock_state {50};
-    unsigned long count {0};
+    unsigned int point_zero {0};
+    unsigned long long any_zero {0};
     for (std::array<char, 10> buff; fs.getline(&buff[0], 10);){
         std::cout << &buff[0] << std::endl;
         rotation_t rotation {parseRotation(&buff[0])};
-        if (rotation.direction == RIGHT)
+        if (rotation.direction == RIGHT) {
+            any_zero += ((lock_state + rotation.distance) / 100);
             lock_state = (lock_state + rotation.distance) % 100;
-        else if (rotation.direction == LEFT)
+        } else if (rotation.direction == LEFT) {
+            any_zero += (rotation.distance / 100);
+            any_zero += ((rotation.distance % 100) >= lock_state && lock_state != 0) ? 1 : 0;
             lock_state = ((((lock_state - rotation.distance) % 100) + 100) % 100);
+        }
+
         if (lock_state == 0)
-            count++;
+            point_zero++;
         std::cout << "lock state: " << lock_state << std::endl;
+        std::cout << "any zero: " << any_zero << std::endl;
+        std::cout << "------" << std::endl;
     }
-    std::cout << "count: " << count << std::endl;
+    std::cout << "point zero: " << point_zero << std::endl;
+    std::cout << "any zero: " << any_zero << std::endl;
     return EXIT_SUCCESS;
 }
 
