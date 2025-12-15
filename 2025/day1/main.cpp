@@ -1,63 +1,69 @@
 #include <iostream>
 #include <fstream>
 #include <array>
+#include <string>
+#include <string_view>
 
 
 enum direction_e {
     LEFT,
     RIGHT,
-    UNDEFINED,
 };
 
 struct rotation_t {
-    direction_e direction {UNDEFINED};
-    int         distance {0};   
+    direction_e direction;
+    int         distance;   
 };
 
-rotation_t parseRotation(char* str);
+rotation_t parseRotation(std::string_view str);
+
+int math_mod(int a, int b) {
+    return ((a % b) + b) % b;
+}
 
 int main(void) {
-    std::string filename {"input.txt"};
+    const std::string filename {"input.txt"};
     std::fstream fs{filename};
     if (!fs.is_open()) {
-        std::cerr << "Error opening file" << filename << std::endl;
+        std::cerr << "Error opening file" << filename << '\n';
         return EXIT_FAILURE;
     }
 
     int lock_state {50};
     unsigned int point_zero {0};
     unsigned long long any_zero {0};
-    for (std::array<char, 10> buff; fs.getline(&buff[0], 10);){
-        std::cout << &buff[0] << std::endl;
-        rotation_t rotation {parseRotation(&buff[0])};
+    for (std::string buf; std::getline(fs, buf);){
+
+        if (buf.empty()) continue;
+        std::cout << buf << '\n';
+
+        rotation_t rotation {parseRotation(buf)};
         if (rotation.direction == RIGHT) {
             any_zero += ((lock_state + rotation.distance) / 100);
             lock_state = (lock_state + rotation.distance) % 100;
         } else if (rotation.direction == LEFT) {
             any_zero += (rotation.distance / 100);
             any_zero += ((rotation.distance % 100) >= lock_state && lock_state != 0) ? 1 : 0;
-            lock_state = ((((lock_state - rotation.distance) % 100) + 100) % 100);
+            lock_state = math_mod(lock_state - rotation.distance, 100);
         }
 
         if (lock_state == 0)
             point_zero++;
-        std::cout << "lock state: " << lock_state << std::endl;
-        std::cout << "any zero: " << any_zero << std::endl;
-        std::cout << "------" << std::endl;
+        std::cout << "lock state: " << lock_state << '\n';
+        std::cout << "any zero: " << any_zero << '\n';
+        std::cout << "------" << '\n';
     }
-    std::cout << "point zero: " << point_zero << std::endl;
-    std::cout << "any zero: " << any_zero << std::endl;
+    std::cout << "point zero: " << point_zero << '\n';
+    std::cout << "any zero: " << any_zero << '\n';
     return EXIT_SUCCESS;
 }
 
-rotation_t parseRotation(char* str) {
+rotation_t parseRotation(std::string_view str) {
     rotation_t rotation;
-    if (str[0] == 'R') {
+    if (str[0] == 'R')
         rotation.direction = RIGHT;
-        rotation.distance = atoi(&str[1]);
-    } else if (str[0] == 'L') {
+    else if (str[0] == 'L')
         rotation.direction = LEFT;
-        rotation.distance = atoi(&str[1]);
-    }
+    rotation.distance = std::stoi(&str[1]);
     return rotation;
 }
