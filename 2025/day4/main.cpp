@@ -12,5 +12,14 @@ int main(void)
         return EXIT_FAILURE;
     }
 
+    std::vector<std::vector<int>> matrix;
+    int i {0};
+    for (std::string buf; std::getline(fs, buf);) {
+        matrix.push_back(std::vector<int>{});
+        for (auto& c : buf)
+            matrix[i].push_back(c == '@' ? 1 : 0);
+        ++i;
+    }
+
     EXIT_SUCCESS;
 }
