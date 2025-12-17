@@ -4,6 +4,7 @@
 #include <vector>
 
 bool isAccessible(const std::vector<std::vector<int>>& matrix, int row, int col);
+bool removeRolls(std::vector<std::vector<int>>& matrix, size_t& rolls);
 
 int main(void)
 {
@@ -23,27 +24,40 @@ int main(void)
         ++i;
     }
 
-    size_t rolls {0};
-    for (size_t i {0}; i < matrix.size(); ++i) {
-        for (size_t j {0}; j < matrix[i].size(); ++j) {
-            if (matrix[i][j]) {
-                if (isAccessible(matrix, i, j)) {
-                    ++rolls;
-                    matrix[i][j] = 5;
-                }
-            }
-        }
-    }
+    size_t total_rolls {0};
+    while (removeRolls(matrix, total_rolls)) {};
+    //removeRolls(matrix, total_rolls);
 
+#if DEBUG
     for (size_t i {0}; i < matrix.size(); ++i) {
         for (size_t j {0}; j < matrix[i].size(); ++j) {
             std::cout << matrix[i][j] << " ";
         }
         std::cout << "\n";
     }
-    std::cout << "rolls that can be accessed: " << rolls << '\n';
+#endif
+
+    std::cout << "total rolls removed: " << total_rolls << '\n';
+
 
     EXIT_SUCCESS;
+}
+
+bool removeRolls(std::vector<std::vector<int>>& matrix, size_t& total_rolls) {
+    size_t rolls {0};
+    for (size_t i {0}; i < matrix.size(); ++i) {
+        for (size_t j {0}; j < matrix[i].size(); ++j) {
+            if (matrix[i][j]) {
+                if (isAccessible(matrix, i, j)) {
+                    ++rolls;
+                    matrix[i][j] = 0;
+                }
+            }
+        }
+    }
+    std::cout << "rolls that can be accessed: " << rolls << '\n';
+    total_rolls += rolls;
+    return rolls > 0;
 }
 
 bool isAccessible(const std::vector<std::vector<int>>& matrix, int row, int col) {
@@ -58,3 +72,4 @@ bool isAccessible(const std::vector<std::vector<int>>& matrix, int row, int col)
     }
     return rolls_around < 4;
 }
+
