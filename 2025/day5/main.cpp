@@ -3,7 +3,9 @@
 #include <string>
 #include <vector>
 #include <utility>
+#include <algorithm>
 
+typedef unsigned long long ullint;
 
 int main(void)
 {
@@ -14,20 +16,21 @@ int main(void)
         return EXIT_FAILURE;
     }
 
-    std::vector<std::pair<unsigned long long, unsigned long long>> ranges;
+    std::vector<std::pair<ullint, ullint>> ranges;
     for (std::string buf; std::getline(fs, buf);) {
         if (buf.empty()) break;
-        std::cout << buf << '\n';
         ranges.push_back(std::pair {
                     std::stoull(buf.substr(0, buf.find('-'))),
                     std::stoull(buf.substr(buf.find('-')+1)),
                 });
     }
 
+    std::sort(ranges.begin(), ranges.end());
+
     int fresh_ingredients {0};
     for (std::string buf; std::getline(fs, buf);) {
         if (buf.empty()) continue;
-        unsigned long long ingredient {std::stoull(buf)};
+        ullint ingredient {std::stoull(buf)};
         for (auto& range : ranges) {
             if (ingredient >= range.first && ingredient <= range.second) {
                 ++fresh_ingredients;
@@ -36,10 +39,17 @@ int main(void)
         }
     }
 
-    for (auto& pair : ranges)
-        std::cout << pair.first << '-' << pair.second << '\n';
+    ullint total_fresh {0};
+    ullint last_unchecked_id {0};
+    for (auto& pair : ranges) {
+        if (pair.second < last_unchecked_id) continue;
+        ullint lower_bound {pair.first > last_unchecked_id ? pair.first : last_unchecked_id};
+        total_fresh += pair.second - lower_bound + 1;
+        last_unchecked_id = pair.second + 1;
+    }
 
     std::cout << "total fresh ingredients: " << fresh_ingredients << '\n';
+    std::cout << "total valid fresh ingredients: " << total_fresh << '\n';
 
     EXIT_SUCCESS;
 }
