@@ -8,8 +8,9 @@ typedef unsigned long long ullint;
 
 template <typename T>
 std::vector<T> split(const std::string& raw_str);
+std::vector<std::vector<ullint>> parseRightToLeft(std::vector<std::string>& rows);
 bool isEmptyColumn(std::vector<std::string>& rows, size_t idx);
-ullint calculateTotal(const std::vector<char>& operators, const std::vector<ullint>& operands);
+ullint calculateTotal(const std::vector<char>& operators, const std::vector<std::vector<ullint>>& operands, bool is_r_l);
 
 int main(void)
 {
@@ -24,52 +25,51 @@ int main(void)
     std::vector<char> operators;
     for (std::string buf; std::getline(fs, buf);) {
         if (buf.empty()) continue;
-        std::cout << buf << '\n';
         if (buf.find('+') == buf.npos && buf.find('*') == buf.npos) {
             operands.push_back(split<ullint>(buf));
-            pad_operands.push_back(buf);
+            rows.push_back(buf);
         } else {
             operators = split<char>(buf);
         }
     }
 
-    std::vector<std::vector<std::string>> r_l_operands {parseRightToLeft(pad_operands)};
-
-    int count {0};
-    for (auto& op : operands) {
-        ++count;
-        std::cout << "size " << count << ": " << op.size() << '\n';
-    }
-
-    count = 0;
-    for (auto& op : r_l_operands) {
-        ++count;
-        std::cout << "padding size " << count << ": " << op.size() << '\n';
-    }
+    std::vector<std::vector<ullint>> r_l_operands {parseRightToLeft(rows)};
 
     std::cout << "size op: " << operators.size() << '\n';
     std::cout << "size operands: " << operands.size() << '\n';
     std::cout << "size padding operands: " << r_l_operands.size() << '\n';
 
-    std::cout << "total part 1: " << calculateTotal(operators, operands) << '\n';
-    std::cout << "total part 2: " << calculateTotal(operators, r_l_operands) << '\n';
+    std::cout << "total part 1: " << calculateTotal(operators, operands, false) << '\n';
+    std::cout << "total part 2: " << calculateTotal(operators, r_l_operands, true) << '\n';
 
     EXIT_SUCCESS;
 }
 
-ullint calculateTotal(const std::vector<char>& operators, const std::vector<ullint>& operands) {
+ullint calculateTotal(const std::vector<char>& operators, const std::vector<std::vector<ullint>>& operands, bool is_r_l) {
     ullint total {0};
-    ullint total_part_2 {0};
     for (size_t i {0}; i < operators.size(); ++i) {
         ullint result {0};
         if (operators[i] == '+') {
-            for (auto& op : operands)
-                result += op[i];
+            // [[4, 431, 623], [175, 581, 32]]
+            if (is_r_l) {
+                for (auto& op : operands[i]) {
+                    result += op;
+                }
+            } else {
+                // [[123, 328, 51, 64], [45, 64, 387, 23]]
+                for (auto& op : operands)
+                    result += op[i];
+            }
         }
         else if (operators[i] == '*') {
-            for (auto& op : operands) {
-                if (!result) result = 1;
-                result *= op[i];
+            if (!result) result = 1;
+            if (is_r_l) {
+                for (auto& op : operands[i]) {
+                    result *= op;
+                }
+            } else {
+                for (auto& op : operands)
+                    result *= op[i];
             }
         }
         total += result;
@@ -77,32 +77,31 @@ ullint calculateTotal(const std::vector<char>& operators, const std::vector<ulli
     return total;
 }
 
-std::vector<ullint> parseRigtToLeft(std::vector<std::string>& rows) {
-    std::vector<ullint> padding_operands;
-    padding_operands.resize(rows.size());
+std::vector<std::vector<ullint>> parseRightToLeft(std::vector<std::string>& rows) {
+    std::vector<std::vector<ullint>> padding_operands;
 
-    for (size_t i {0}; i < rows.size(); ++i)
-        std::cout << "size row " << i << ": " << rows[i].size() << '\n';
-
-    for (size_t i {0}; i < rows[0].size(); ++i) {
-        ullint number {0};
-        if (isEmptyColumn(rows, i)) {
-            padding_operands.push_back(number);
-            continue;
+    for (int i {static_cast<int>(rows[0].size())-1}; i >= 0; --i) {
+        std::vector<ullint> col_numbers;
+        while (i >= 0 && !isEmptyColumn(rows, i)) {
+            ullint number {0};
+            for (auto& row : rows) {
+                if (row[i] != ' ')
+                    number = number * 10 + row[i] - '0';
+            }
+            col_numbers.push_back(number);
+            --i;
         }
-        for (auto& row : rows) {
-            if (row[i] != ' ')
-                number *= 10 + c - '0';
-        }
+        padding_operands.insert(padding_operands.begin(), col_numbers);
     }
 
     return padding_operands;
 }
  
 bool isEmptyColumn(std::vector<std::string>& rows, size_t idx) {
-    bool flag {false};
-    for (size_t i {0}; i < rows.size(); ++i)
-        if (rows[i][idx] != ' ') flag = true;
+    bool flag {true};
+    for (size_t i {0}; i < rows.size(); ++i) {
+        if (rows[i][idx] != ' ') flag = false;
+    }
     return flag;
 }
 
@@ -114,7 +113,6 @@ std::vector<T> split(const std::string& raw_str) {
     for (size_t i {0}; i < raw_str.size(); ++i) {
         if (raw_str[i] == ' ') {
             if (!elemnt.empty()) {
-                std::cout << "elemnt: " << elemnt << '\n';
                 if constexpr (std::is_same<T, ullint>::value)
                     elements.push_back(std::stoull(elemnt));
                 else if constexpr (std::is_same<T, char>::value)
@@ -127,7 +125,6 @@ std::vector<T> split(const std::string& raw_str) {
         elemnt.push_back(raw_str[i]);
     }
     if (!elemnt.empty()) {
-        std::cout << "elemnt: " << elemnt << '\n';
         if constexpr (std::is_same<T, ullint>::value)
             elements.push_back(std::stoull(elemnt));
         else if constexpr (std::is_same<T, char>::value)
