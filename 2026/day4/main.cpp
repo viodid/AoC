@@ -6,17 +6,22 @@
 std::vector<std::string> ParseBarcodes(std::ifstream& f)
 {
     std::vector<std::string> barcodes;
+    std::string buf_part2 { };
     for (std::string line; std::getline(f, line);) {
         if (line.empty())
             continue;
+#ifndef PART2
         barcodes.push_back(line);
+#endif
+#ifdef PART2
+        buf_part2.append(line);
+#endif
     }
+#ifdef PART2
+    barcodes.push_back(buf_part2);
+#endif
     return barcodes;
 }
-
-// o??v???y -> 5
-//
-// ??bg?v??
 
 bool SubstituteWildcardsAndCompare(std::string& pattern, const std::string& group)
 {
@@ -39,7 +44,6 @@ bool CheckPatternSize(const std::string& barcode, size_t size)
     for (size_t group { 1 }; group <= barcode.size() / size; ++group) {
         if (!SubstituteWildcardsAndCompare(pattern, barcode.substr(group * size, size)))
             return false;
-        std::cout << "pattern: " << pattern << "\n";
     }
     return true;
 }
@@ -49,18 +53,15 @@ int CalculateInstructions(std::vector<std::string>& barcodes)
     int total_instructions { 0 };
     for (auto& barcode : barcodes) {
         bool found_pattern { false };
-        std::cout << "barcode: " << barcode << "\n";
         for (size_t i { 1 }; i < barcode.size(); ++i) {
             if (CheckPatternSize(barcode, i)) {
                 found_pattern = true;
-                std::cout << "pattern size: " << i << "\n";
                 total_instructions += i;
                 break;
             }
         }
         if (!found_pattern)
             total_instructions += barcode.size();
-        std::cout << "--------" << "\n";
     }
     return total_instructions;
 }
