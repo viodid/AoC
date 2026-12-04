@@ -48,14 +48,19 @@ int CalculateInstructions(std::vector<std::string>& barcodes)
 {
     int total_instructions { 0 };
     for (auto& barcode : barcodes) {
+        bool found_pattern { false };
         std::cout << "barcode: " << barcode << "\n";
         for (size_t i { 1 }; i < barcode.size(); ++i) {
             if (CheckPatternSize(barcode, i)) {
+                found_pattern = true;
                 std::cout << "pattern size: " << i << "\n";
                 total_instructions += i;
                 break;
             }
         }
+        if (!found_pattern)
+            total_instructions += barcode.size();
+        std::cout << "--------" << "\n";
     }
     return total_instructions;
 }
