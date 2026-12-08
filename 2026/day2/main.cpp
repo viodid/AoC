@@ -3,7 +3,6 @@
 #include <iterator>
 #include <stdexcept>
 #include <string>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -79,7 +78,7 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    std::string instructions { std::istream_iterator<char>(f), { } };
+    std::string instructions { std::istream_iterator<char>(f), {} };
     const bool second { argc == 2 && argv[1][0] == '2' };
     if (second)
         RearrangeInstructions(instructions);
