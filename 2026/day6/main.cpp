@@ -63,12 +63,12 @@ std::unordered_map<int, Node*> ParseNodes(std::ifstream& f)
 int dfs(const Node* node, std::set<const Node*>& visited, int length = std::numeric_limits<int>::max())
 {
     if (visited.contains(node))
-        return length;
+        return 0;
     if (node->children.size() <= 3)
         return 1;
     visited.insert(node);
     for (const auto& it : node->children)
-        length = std::min(length, 1 + dfs(it.second, visited));
+        length = std::min(length, 1 + dfs(it.second, visited, length));
     return length;
 }
 
@@ -82,6 +82,9 @@ Node* GetCenterNode(const std::unordered_map<int, Node*>& map)
         for (const auto& it_ch : it.second->children) {
             std::set<const Node*> visited;
             int length = dfs(it_ch.second, visited);
+            std::cout << "node: " << it.second->value
+                      << " - path: " << it_ch.second->value
+                      << " - length: " << length << "\n";
             if (last_length == 0)
                 last_length = length;
             if (last_length != length) {
@@ -100,9 +103,10 @@ int main()
 {
     std::ifstream f { "input.txt" };
     const std::unordered_map<int, Node*> map { ParseNodes(f) };
-    for (const auto& node : map)
-        std::cout << "node: " << node.first << " - "
-                  << "children: " << node.second->children.size() << "\n";
-    std::cout << "result: " << GetCenterNode(map)->value << "\n";
+    // for (const auto& node : map)
+    //     std::cout << "node: " << node.first << " - "
+    //               << "children: " << node.second->children.size() << "\n";
+    GetCenterNode(map);
+    // std::cout << "result: " << GetCenterNode(map)->value << "\n";
     return 0;
 }
