@@ -9,8 +9,16 @@
 
 struct Node {
     const int value;
-    std::set<Node*> children {};
+    std::unordered_map<int, Node*> children {};
 };
+
+void AddNewNodes(std::unordered_map<int, Node*>& map_nodes, const std::vector<int>& values)
+{
+    for (auto val : values) {
+        if (!map_nodes.contains(val))
+            map_nodes[val] = new Node { val };
+    }
+}
 
 void AddExistingNode(std::unordered_map<int, Node*>& map, int val, Node* node)
 {
@@ -27,56 +35,69 @@ std::vector<int> GetAllValuesFromLine(const std::string& line)
     return values;
 }
 
-void ConnectNodes(std::set<Node*>& from, Node* to)
+void ConnectNodes(std::unordered_map<int, Node*>& map,
+    std::vector<int> from, int to)
 {
-    for (auto* node : from) {
-        node->children.insert(to);
-        to->children.insert(node);
+    for (int from_val : from) {
+        AddExistingNode(map[from_val]->children, to, map[to]);
+        AddExistingNode(map[to]->children, from_val, map[from_val]);
     }
 }
 
-std::set<Node*> ParseNodes(std::ifstream& f)
+std::unordered_map<int, Node*> ParseNodes(std::ifstream& f)
 {
-    std::set<Node*> nodes;
+    std::unordered_map<int, Node*> map_nodes;
     for (std::string line; std::getline(f, line);) {
         if (line.empty())
             continue;
         int hyphen { static_cast<int>(line.find("-")) };
         int value { std::stoi(line.substr(0, hyphen)) };
-        Node* src { new Node { value } };
+        AddNewNodes(map_nodes, { value });
         const std::vector<int> values { GetAllValuesFromLine(line.substr(hyphen + 1)) };
-        for (auto val : values)
-            nodes.insert(new Node { val });
-        ConnectNodes(nodes, src);
-        nodes.insert(src);
+        AddNewNodes(map_nodes, values);
+        ConnectNodes(map_nodes, values, value);
     }
-    return nodes;
+    return map_nodes;
 }
 
-// Node* GetCenterNode(std::unordered_map<int, Node*>& map)
-// {
-//     while (map.size() > 1) {
-//         std::unordered_map<int, Node*> cp_map { map };
-//         for (auto& rm : cp_map) {
-//             if (rm.second->children.size() < 4) {
-//                 int rm_val { rm.first };
-//                 for (auto& it : rm.second->children)
-//                     it.second->children.erase(rm_val);
-//                 map.erase(rm_val);
-//                 break;
-//             }
-//         }
-//     }
-//     return map.begin()->second;
-// }
+int dfs(const Node* node, std::set<const Node*>& visited, int length = std::numeric_limits<int>::max())
+{
+    if (visited.contains(node))
+        return 0;
+    if (node->children.size() <= 3)
+        return 1;
+    visited.insert(node);
+    for (const auto& it : node->children)
+        length = std::min(length, 1 + dfs(it.second, visited, length));
+    return length;
+}
+
+void DeleteValueFromChildren(std::unordered_map<int, Node*> children, int value)
+{
+    for (auto& it : children)
+        it.second->children.erase(value);
+}
+
+Node* GetCenterNode(std::unordered_map<int, Node*>& map)
+{
+    while (map.size() > 1) {
+        std::set<int> to_delete;
+        for (const auto& it : map) {
+            if (it.second->children.size() < 4)
+                to_delete.insert(it.first);
+        }
+        for (auto i : to_delete) {
+            DeleteValueFromChildren(map[i]->children, i);
+            map.erase(i);
+        }
+    }
+    return map.begin()->second;
+}
 
 int main()
 {
     std::ifstream f { "input.txt" };
-    std::set<Node*> set { ParseNodes(f) };
-    for (const auto& node : set)
-        std::cout << "node: " << node->value << " - "
-                  << "children: " << node->children.size() << "\n";
-    // std::cout << "result: " << GetCenterNode(set)->value << "\n";
+    std::unordered_map<int, Node*> map { ParseNodes(f) };
+    std::cout << "result: " << GetCenterNode(map)->value << "\n";
     return 0;
 }
